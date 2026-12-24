@@ -1,8 +1,10 @@
 # maimai-skill
+[![State-of-the-art Shitcode](https://img.shields.io/static/v1?label=State-of-the-art&message=Shitcode&color=7B5804)](https://github.com/trekhleb/state-of-the-art-shitcode)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](https://github.com/the-shop/mitnc/blob/main/LICENSE)
 
 让 AI 看懂、创建和修改舞萌（maimai）谱面的 Agent Skill。
 
-...
+---
 
 ## 功能
 - 生成谱面 / 修改無理 / 解析谱面
