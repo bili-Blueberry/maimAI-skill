@@ -54,8 +54,8 @@ pip install mutagen
 6. 写谱时严格遵守 `references/muri.md`，交付前自查：
    - 同一时间点最多 2 个 notes（Touch / TouchHold 除外）
    - Hold 时长会占用后续槽位，不要在 Hold 尚未结束时再叠第三个 note
-   - Slide 结束后至少空 2 个槽再在终点键放 note，避免撞尾
-   - 禁止 `1/3/5/7`、`1/2/3/4` 等四押写法
+   - Slide 结束后至少空 `[8:1]` 再在终点键放 note，避免撞尾
+   - 即使是宴谱，只要宴属性不是 `[協]` ，也需要杜绝 `1/3/5/7` 、 `2/4/6/8` 之类跨度过大的多押無理
 7. 首次整包完成时，将 `track.mp3`、`bg.jpg`、`maidata.txt` 打成 zip 包交付（见下方「交付」）
 
 ### 修改谱面無理
@@ -80,3 +80,9 @@ pip install mutagen
      zip -j "曲名.zip" track.mp3 bg.jpg maidata.txt
      ```
   3. 只交付该 `*.zip`
+
+### 注意
+
+- Notes 一定要采准音，不要出现虚空采音、时值不准或非全采音（除非为了低难度）
+- Alpha 谱的特效使用要适可而止，并不是多多益善，且应该贴合乐曲的意境
+
