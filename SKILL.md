@@ -46,17 +46,18 @@ pip install mutagen
    python scripts/bg_extract.py track.mp3 bg.jpg
    ```
    即使返回「没有封面」，也继续下一步
-4. 询问用户要创作哪种类型：「标准」、「DX」还是「ALPHA」
-5. 赏析音乐节奏后，开始创建 `maidata.txt`。按用户选择加载参考文件：
+4. 询问用户要创作哪种类型：「标准」、「DX」还是「ALPHA」；写不写宴谱
+5. 如果用户要求写宴谱，询问用户文字属性，然后参照 `references/utage.md` 并继续；没要求写宴谱也继续
+6. 赏析音乐节奏后，开始创建 `maidata.txt`。按用户选择加载参考文件：
    - **标准** → 只读 `references/standard.md`
    - **DX** → 读 `references/standard.md` + `references/dx.md`
    - **ALPHA** → 读 `references/standard.md` + `references/dx.md` + `references/alpha.md`
-6. 写谱时严格遵守 `references/muri.md`，交付前自查：
+7. 写谱时严格遵守 `references/muri.md`，交付前自查：
    - 同一时间点最多 2 个 notes（Touch / TouchHold 除外）
    - Hold 时长会占用后续槽位，不要在 Hold 尚未结束时再叠第三个 note
    - Slide 结束后至少空 `[8:1]` 再在终点键放 note，避免撞尾
-   - 即使是宴谱，只要宴属性不是 `[協]` ，也需要杜绝 `1/3/5/7` 、 `2/4/6/8` 之类跨度过大的多押無理
-7. 首次整包完成时，将 `track.mp3`、`bg.jpg`、`maidata.txt` 打成 zip 包交付（见下方「交付」）
+   - 如果是宴谱，谱面需完全贴合文字属性
+8. 首次整包完成时，将 `track.mp3`、`bg.jpg`、`maidata.txt` 打成 zip 包交付（见下方「交付」）
 
 ### 修改谱面無理
 
