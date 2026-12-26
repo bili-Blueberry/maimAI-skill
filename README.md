@@ -17,7 +17,7 @@
 - 迭代 → 只交 `maidata.txt`
 - 最终 → `曲名.zip`
 
-## 依赖
+## 在一切开始之前
 ```bash
 pip install mutagen
 pip install librosa soundfile numpy
@@ -51,3 +51,15 @@ pip install librosa soundfile numpy
     - [x] 餡
     - [x] 右
     - [ ] 疑
+5. 等待生成。可以迭代
+6. 想要最终成品，说“交付”
+
+### 修改谱面無理
+
+1. 上传该 Skill，或者在对话框内输入 `https://github.com/bili-Blueberry/maimAI-skill.git`
+2. 上传一个 `maidata.txt` 文件或者整个谱面（`*.zip`），然后要求 AI 修改谱面無理
+
+### 解析谱面
+
+1. 上传该 Skill，或者在对话框内输入 `https://github.com/bili-Blueberry/maimAI-skill.git`
+2. 上传一个 `maidata.txt` 文件或者整个谱面（`*.zip`），然后要求 AI 解析谱面
