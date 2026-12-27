@@ -62,6 +62,31 @@ def get_audio_duration(audio_path: Path) -> float:
         raise RuntimeError(f"无法读取有效音频时长：{audio_path}")
     return float(length)
 
+def remove_line_comments(text: str) -> str:
+    """移除 ALPHA 谱面的单行注释（|| 到当前行末尾）。"""
+    lines = text.splitlines()
+    result = []
+
+    for line in lines:
+        line = line.split("||", 1)[0]
+        result.append(line)
+
+    return "\n".join(result)
+
+def remove_parallel_streams(text: str) -> str:
+    """移除 ALPHA 并行音符流，不影响主时间轴。"""
+    result = []
+
+    for line in text.splitlines(keepends=True):
+        marker = line.find("@{")
+
+        if marker != -1:
+            # 保留并行流标记之前的主谱内容
+            line = line[:marker]
+
+        result.append(line)
+
+    return "".join(result)
 
 def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
     """返回 first、谱面槽位时长、逗号槽数、BPM变化数、分槽变化数、警告。"""
@@ -106,12 +131,16 @@ def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
 
     # 去除注释及尖括号标签。标签内部可能有逗号，不能算作时间槽。
     body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
+    body = re.sub(r"@\*.*?\*@", "", body, flags=re.S)
+    body = re.sub(r"\|\*.*?\*\|", "", body, flags=re.S)
     body = re.sub(r"(?m)//.*$", "", body)
-    body = re.sub(r"<[^>]*>", "", body, flags=re.S)
+    body = re.sub(r"<[A-Za-z][^>]*>", "", body, flags=re.S)
+    body = remove_line_comments(body)
+    body = remove_parallel_streams(body)
     body = body.replace("\r", "").replace("\n", "")
 
     # 以逗号切分。连续逗号也分别代表空时间槽。
-    slots = body.split(",")
+    slots = body.split(",")[:-1]  # 移除最后一个空字符串
     elapsed = 0.0
     bpm = 120.0
     subdivision = 4
@@ -139,7 +168,7 @@ def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
             subdivision = value
             grid_changes += 1
 
-        elapsed += 60.0 / bpm / subdivision
+        elapsed += 240.0 / bpm / subdivision
 
     comma_slots = max(len(slots) - 1, 0)
     return first, elapsed, comma_slots, bpm_changes, grid_changes, warnings
