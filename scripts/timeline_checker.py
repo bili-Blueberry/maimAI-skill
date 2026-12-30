@@ -11,6 +11,7 @@ maimai maidata 逗号时间槽检查器
 用法：
     python timeline_checker.py track.mp3 maidata.txt
     python timeline_checker.py track.mp3 maidata.txt --tolerance 5
+    python timeline_checker.py track.mp3 maidata.txt --slot 5
     python timeline_checker.py track.mp3 maidata.txt --json
 
 计时规则：
@@ -88,14 +89,20 @@ def remove_parallel_streams(text: str) -> str:
 
     return "".join(result)
 
-def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
-    """返回 first、谱面槽位时长、逗号槽数、BPM变化数、分槽变化数、警告。"""
+def parse_maidata(
+    text: str, slot: int | None = None
+) -> tuple[float, float, int, int, int, list[str]]:
+    """返回 first、谱面槽位时长、逗号槽数、BPM变化数、分槽变化数、警告。
+
+    slot 指定要检查的 `&inote_N=` 难度；缺省时取文件中第一个声明的谱面。
+    """
     warnings: list[str] = []
     lines = text.replace("\ufeff", "").splitlines()
 
     first = 0.0
-    chart_lines: list[str] = []
-    in_chart = False
+    slot_lines: dict[int, list[str]] = {}
+    slot_order: list[int] = []
+    current_slot: int | None = None
     found_inote = False
 
     for raw in lines:
@@ -108,26 +115,46 @@ def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
             if first_match:
                 first = float(first_match.group(1))
 
-            inote_match = re.match(r"&inote_\d+\s*=(.*)$", line, re.I)
+            inote_match = re.match(r"&inote_(\d+)\s*=(.*)$", line, re.I)
             if inote_match:
+                current_slot = int(inote_match.group(1))
                 found_inote = True
-                in_chart = True
-                inline = inote_match.group(1).strip()
+                if current_slot not in slot_lines:
+                    slot_lines[current_slot] = []
+                    slot_order.append(current_slot)
+                inline = inote_match.group(2).strip()
                 if inline:
-                    chart_lines.append(inline)
+                    slot_lines[current_slot].append(inline)
             else:
-                in_chart = False
+                current_slot = None
             continue
 
         if line.startswith("//") or line.startswith("#"):
             continue
-        if in_chart:
-            chart_lines.append(line)
+        if current_slot is not None:
+            slot_lines[current_slot].append(line)
 
     if not found_inote:
         raise ValueError("未找到 &inote_数字= 谱面入口。")
 
-    body = "\n".join(chart_lines)
+    if slot is None:
+        selected_slot = slot_order[0]
+    elif slot in slot_lines:
+        selected_slot = slot
+    else:
+        available = ", ".join(str(n) for n in slot_order)
+        raise ValueError(
+            f"未找到 &inote_{slot}= 谱面入口；可用难度：{available or '无'}"
+        )
+
+    if len(slot_order) > 1:
+        warnings.append(
+            "检测到多个难度谱面（"
+            + ", ".join(str(n) for n in slot_order)
+            + f"），当前检查难度为 {selected_slot}；可用 --slot 指定。"
+        )
+
+    body = "\n".join(slot_lines[selected_slot])
 
     # 去除注释及尖括号标签。标签内部可能有逗号，不能算作时间槽。
     body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
@@ -150,9 +177,9 @@ def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
     bpm_pattern = re.compile(r"\(\s*(\d+(?:\.\d+)?)\s*\)")
     grid_pattern = re.compile(r"\{\s*(\d+)\s*\}")
 
-    for slot in slots:
+    for cell in slots:
         # BPM / 分槽声明在所在槽开始处生效。
-        for match in bpm_pattern.finditer(slot):
+        for match in bpm_pattern.finditer(cell):
             value = float(match.group(1))
             if value <= 0:
                 warnings.append(f"忽略无效 BPM：{match.group(0)}")
@@ -160,7 +187,7 @@ def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
             bpm = value
             bpm_changes += 1
 
-        for match in grid_pattern.finditer(slot):
+        for match in grid_pattern.finditer(cell):
             value = int(match.group(1))
             if value <= 0:
                 warnings.append(f"忽略无效分槽声明：{match.group(0)}")
@@ -175,7 +202,7 @@ def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
 
 
 def check(audio_path: str | Path, maidata_path: str | Path,
-          tolerance: float = 10.0) -> CheckResult:
+          tolerance: float = 10.0, slot: int | None = None) -> CheckResult:
     audio_path = Path(audio_path).expanduser()
     maidata_path = Path(maidata_path).expanduser()
 
@@ -189,7 +216,7 @@ def check(audio_path: str | Path, maidata_path: str | Path,
     audio_duration = get_audio_duration(audio_path)
     text = maidata_path.read_text(encoding="utf-8-sig")
     first, slot_duration, comma_slots, bpm_changes, grid_changes, warnings = (
-        parse_maidata(text)
+        parse_maidata(text, slot=slot)
     )
 
     chart_duration = first + slot_duration
@@ -229,11 +256,15 @@ def main() -> int:
         "--tolerance", "-t", type=float, default=10.0,
         help="允许误差秒数，默认 ±10 秒"
     )
+    parser.add_argument(
+        "--slot", type=int, default=None,
+        help="指定检查的难度编号（对应 &inote_N=），缺省取文件中第一个谱面"
+    )
     parser.add_argument("--json", action="store_true", help="输出 JSON")
     args = parser.parse_args()
 
     try:
-        result = check(args.audio, args.maidata, args.tolerance)
+        result = check(args.audio, args.maidata, args.tolerance, slot=args.slot)
     except Exception as exc:
         print(f"错误：{exc}", file=sys.stderr)
         return 2
