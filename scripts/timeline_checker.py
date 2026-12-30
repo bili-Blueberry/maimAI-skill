@@ -129,12 +129,15 @@ def parse_maidata(text: str) -> tuple[float, float, int, int, int, list[str]]:
 
     body = "\n".join(chart_lines)
 
-    # 去除注释及尖括号标签。标签内部可能有逗号，不能算作时间槽。
+    # 去除注释及 ALPHA 命令。ALPHA 命令形如 <命令*参数>，内部可能有逗号；
+    # Slide 的 < / > 是轨迹操作符，不能按尖括号标签删除。
     body = re.sub(r"/\*.*?\*/", "", body, flags=re.S)
     body = re.sub(r"@\*.*?\*@", "", body, flags=re.S)
     body = re.sub(r"\|\*.*?\*\|", "", body, flags=re.S)
     body = re.sub(r"(?m)//.*$", "", body)
-    body = re.sub(r"<[A-Za-z][^>]*>", "", body, flags=re.S)
+    body = re.sub(
+        r"<[A-Za-z\u4e00-\u9fff][^>]*\*[^>]*>", "", body, flags=re.S
+    )
     body = remove_line_comments(body)
     body = remove_parallel_streams(body)
     body = body.replace("\r", "").replace("\n", "")
